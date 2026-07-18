@@ -29,11 +29,13 @@ class _AddEditCategoryScreenState extends State<AddEditCategoryScreen> {
   final Map<String, IconData> _iconMap = {
     'category': Icons.category,
     'fastfood': Icons.fastfood,
+    'restaurant': Icons.restaurant,
     'directions_car': Icons.directions_car,
     'receipt_long': Icons.receipt_long,
     'work': Icons.work,
     'home': Icons.home,
     'shopping_cart': Icons.shopping_cart,
+    'shopping_bag': Icons.shopping_bag,
     'health_and_safety': Icons.health_and_safety,
     'school': Icons.school,
     'sports_soccer': Icons.sports_soccer,
@@ -41,6 +43,14 @@ class _AddEditCategoryScreenState extends State<AddEditCategoryScreen> {
     'movie': Icons.movie,
     'card_giftcard': Icons.card_giftcard,
     'more_horiz': Icons.more_horiz,
+    'local_cafe': Icons.local_cafe,
+    'volunteer_activism': Icons.volunteer_activism,
+    'trending_up': Icons.trending_up,
+    'payments': Icons.payments,
+    'laptop_mac': Icons.laptop_mac,
+    'favorite': Icons.favorite,
+    'child_care': Icons.child_care,
+    'fitness_center': Icons.fitness_center,
   };
 
   @override
@@ -194,7 +204,7 @@ class _AddEditCategoryScreenState extends State<AddEditCategoryScreen> {
                   decoration: InputDecoration(
                     labelText: 'Ikon Kategori',
                     border: const OutlineInputBorder(),
-                    prefixIcon: Icon(_iconMap[_selectedIconName]),
+                    prefixIcon: Icon(_iconMap[_selectedIconName] ?? Icons.category),
                   ),
                   items: _iconMap.entries.map<DropdownMenuItem<String>>(
                       (MapEntry<String, IconData> entry) {

@@ -589,7 +589,7 @@ class DummyDataService {
 
   /// Check if a transaction is dummy data
   static bool isDummyTransaction(Transaction t) {
-    return t.tags.contains(dummyTag) || t.id.startsWith('dummy-');
+    return (t.tags?.contains(dummyTag) ?? false) || t.id.startsWith('dummy-');
   }
 
   /// Clear all dummy data from Hive boxes.

@@ -181,6 +181,21 @@ class _TransactionScreenState extends State<TransactionScreen>
       return;
     }
 
+    // Require account selection
+    if (_selectedAccountId == null || _selectedAccountId!.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Pilih rekening terlebih dahulu',
+                style: TextStyle(fontFamily: 'Hanken Grotesk', fontSize: 14)),
+            backgroundColor: AppTokens.statusCritical,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
+
     final isEditing = widget.transaction != null;
     Transaction? result;
 
