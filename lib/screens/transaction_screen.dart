@@ -750,9 +750,9 @@ class _TransactionScreenState extends State<TransactionScreen>
   Widget _buildCategorySection() {
     final box = Hive.box<Category>('categories');
     final categories = box.values
-        .where((c) =>
-            _selectedType == 'transfer' ||
-            c.tipeDefault == _selectedType)
+        .where((c) => !c.isArchived &&
+            (_selectedType == 'transfer' ||
+            c.tipeDefault == _selectedType))
         .toList();
 
     if (_selectedType == 'transfer') {

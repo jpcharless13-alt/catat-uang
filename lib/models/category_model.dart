@@ -28,6 +28,8 @@ class Category {
       isUserDefined; // Menandakan apakah kategori ini dibuat oleh pengguna
   @HiveField(6)
   final String? groupId; // ID grup kategori (opsional)
+  @HiveField(7)
+  final bool isArchived; // Archive policy: hide from picker, keep in transactions
 
   Category({
     required this.id,
@@ -37,6 +39,7 @@ class Category {
     this.ikon = 'category', // Ikon default
     this.isUserDefined = false,
     this.groupId,
+    this.isArchived = false,
   });
 
   /// Factory constructor untuk membuat objek Category kosong atau default.
@@ -56,12 +59,13 @@ class Category {
   /// Metode untuk membuat salinan objek Category dengan beberapa field yang diperbarui.
   Category copyWith({
     String? id,
-    String? userId, // Pastikan userId juga bisa di-copyWith
+    String? userId,
     String? namaKategori,
     String? tipeDefault,
     String? ikon,
     bool? isUserDefined,
     String? groupId,
+    bool? isArchived,
   }) {
     return Category(
       id: id ?? this.id,
@@ -71,6 +75,7 @@ class Category {
       ikon: ikon ?? this.ikon,
       isUserDefined: isUserDefined ?? this.isUserDefined,
       groupId: groupId ?? this.groupId,
+      isArchived: isArchived ?? this.isArchived,
     );
   }
 }

@@ -161,9 +161,10 @@ class _CategoryListScreenState extends State<CategoryListScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus Kategori'),
-        content:
-            Text('Yakin ingin menghapus kategori "${category.namaKategori}"?'),
+        title: const Text('Arsipkan Kategori'),
+        content: Text(
+            'Kategori "${category.namaKategori}" akan diarsipkan.\n'
+            'Transaksi lama tetap aman, tapi kategori tidak muncul di picker lagi.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -171,8 +172,8 @@ class _CategoryListScreenState extends State<CategoryListScreen>
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Hapus'),
+            style: TextButton.styleFrom(foregroundColor: Colors.orange),
+            child: const Text('Arsipkan'),
           ),
         ],
       ),
@@ -181,23 +182,38 @@ class _CategoryListScreenState extends State<CategoryListScreen>
     if (confirm != true) return;
 
     try {
-      final response = await ApiService.deleteCategory(category.id);
-      if (response['success'] == true) {
-        _loadCategories();
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Kategori ${category.namaKategori} berhasil dihapus.'),
-            backgroundColor: Colors.green,
-          ),
-        );
+      // Archive in Hive (soft delete)
+      final box = Hive.box<Category>('categories');
+      final key = _findCategoryKey(box, category.id);
+      if (key != null) {
+        await box.put(key, category.copyWith(isArchived: true));
       }
+
+      // Best-effort API delete
+      try {
+        await ApiService.deleteCategory(category.id);
+      } catch (_) {}
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Kategori ${category.namaKategori} diarsipkan.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
       );
     }
+  }
+
+  dynamic _findCategoryKey(Box<Category> box, String id) {
+    for (final k in box.keys) {
+      if (box.get(k)?.id == id) return k;
+    }
+    return null;
   }
 
   IconData _getIconData(String iconName) {
@@ -265,12 +281,21 @@ class _CategoryListScreenState extends State<CategoryListScreen>
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                _buildByType(),
-                _buildByGroup(),
-              ],
+          : ValueListenableBuilder<Box<Category>>(
+              valueListenable: Hive.box<Category>('categories').listenable(),
+              builder: (context, box, _) {
+                final categories = box.values
+                    .where((c) => !c.isArchived)
+                    .toList()
+                  ..sort((a, b) => a.namaKategori.compareTo(b.namaKategori));
+                return TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildByType(categories),
+                    _buildByGroup(categories),
+                  ],
+                );
+              },
             ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _navigateToAddEditCategory(),
@@ -280,13 +305,13 @@ class _CategoryListScreenState extends State<CategoryListScreen>
     );
   }
 
-  Widget _buildByType() {
+  Widget _buildByType(List<Category> categories) {
     final pemasukan =
-        _categories.where((c) => c.tipeDefault == 'pemasukan').toList();
+        categories.where((c) => c.tipeDefault == 'pemasukan').toList();
     final pengeluaran =
-        _categories.where((c) => c.tipeDefault == 'pengeluaran').toList();
+        categories.where((c) => c.tipeDefault == 'pengeluaran').toList();
 
-    if (_categories.isEmpty) {
+    if (categories.isEmpty) {
       return const Center(
         child: Text(
           'Belum ada kategori.\nTekan + untuk memulai.',
@@ -311,7 +336,7 @@ class _CategoryListScreenState extends State<CategoryListScreen>
     );
   }
 
-  Widget _buildByGroup() {
+  Widget _buildByGroup(List<Category> categories) {
     if (_groups.isEmpty) {
       return Center(
         child: Column(
@@ -333,7 +358,7 @@ class _CategoryListScreenState extends State<CategoryListScreen>
       padding: const EdgeInsets.all(8),
       children: _groups.map((group) {
         final catsInGroup =
-            _categories.where((c) => c.tipeDefault == group.tipe).toList();
+            categories.where((c) => c.tipeDefault == group.tipe).toList();
         return Card(
           margin: const EdgeInsets.only(bottom: 8),
           shape:

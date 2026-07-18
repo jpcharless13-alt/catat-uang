@@ -1,5 +1,4 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
-
 part of 'category_model.dart';
 
 // **************************************************************************
@@ -24,13 +23,14 @@ class CategoryAdapter extends TypeAdapter<Category> {
       ikon: fields[4] as String,
       isUserDefined: fields[5] as bool,
       groupId: fields[6] as String?,
+      isArchived: fields[7] as bool? ?? false, // backward compatible
     );
   }
 
   @override
   void write(BinaryWriter writer, Category obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -44,7 +44,9 @@ class CategoryAdapter extends TypeAdapter<Category> {
       ..writeByte(5)
       ..write(obj.isUserDefined)
       ..writeByte(6)
-      ..write(obj.groupId);
+      ..write(obj.groupId)
+      ..writeByte(7)
+      ..write(obj.isArchived);
   }
 
   @override
