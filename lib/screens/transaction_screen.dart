@@ -13,6 +13,7 @@ import 'package:catat_uang/models/account_model.dart';
 import 'package:catat_uang/models/book_model.dart';
 import 'package:catat_uang/models/category_model.dart';
 import 'package:catat_uang/models/transaction_model.dart';
+import 'package:catat_uang/services/transaction_service.dart';
 
 /// Layar untuk menambah transaksi baru.
 /// Di-push dari halaman utama, tanpa bottom nav.
@@ -166,137 +167,105 @@ class _TransactionScreenState extends State<TransactionScreen>
 
   Future<void> _onSubmit() async {
     final amount = _parsedAmount();
-    debugPrint('TX_SAVE_STEP_01 button pressed, amount=$amount');
     if (amount <= 0) {
-      debugPrint('TX_SAVE_FAILED STEP:01 ERROR:amount<=0');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Masukkan nominal yang valid',
+                style: TextStyle(fontFamily: 'Hanken Grotesk', fontSize: 14)),
+            backgroundColor: AppTokens.statusCritical,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
+
+    final isEditing = widget.transaction != null;
+    Transaction? result;
+
+    if (isEditing) {
+      result = await TransactionService.update(
+        transactionId: widget.transaction!.id,
+        type: _selectedType,
+        kategori: _selectedCategory?.namaKategori ??
+            (_selectedType == 'transfer' ? 'Transfer' : ''),
+        nominal: amount,
+        deskripsi: _catatanController.text.trim(),
+        timestamp: widget.transaction!.timestamp,
+        tags: _tags,
+        fromAccountId: _selectedType == 'pengeluaran' || _selectedType == 'transfer'
+            ? _selectedAccountId : null,
+        toAccountId: _selectedType == 'pemasukan' || _selectedType == 'transfer'
+            ? _selectedAccountId : null,
+      );
+    } else {
+      result = await TransactionService.create(
+        type: _selectedType,
+        kategori: _selectedCategory?.namaKategori ??
+            (_selectedType == 'transfer' ? 'Transfer' : ''),
+        nominal: amount,
+        deskripsi: _catatanController.text.trim(),
+        tags: _tags,
+        fromAccountId: _selectedType == 'pengeluaran' || _selectedType == 'transfer'
+            ? _selectedAccountId : null,
+        toAccountId: _selectedType == 'pemasukan' || _selectedType == 'transfer'
+            ? _selectedAccountId : null,
+      );
+    }
+
+    if (result != null && mounted) {
+      Navigator.of(context).pop(result);
+    } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Masukkan nominal yang valid',
-            style: TextStyle(fontFamily: 'Hanken Grotesk',fontSize: 14),
-          ),
+          content: Text('Gagal menyimpan transaksi',
+              style: TextStyle(fontFamily: 'Hanken Grotesk', fontSize: 14)),
           backgroundColor: AppTokens.statusCritical,
           behavior: SnackBarBehavior.floating,
         ),
       );
-      return;
     }
+  }
 
-    final transaction = (widget.transaction ?? Transaction.empty()).copyWith(
-      id: widget.transaction?.id ?? const Uuid().v4(),
-      type: _selectedType,
-      kategori: _selectedCategory?.namaKategori ??
-          (_selectedType == 'transfer' ? 'Transfer' : ''),
-      nominal: amount,
-      deskripsi: _catatanController.text.trim(),
-      timestamp: widget.transaction?.timestamp ?? DateTime.now(),
-      tags: _tags,
-      fromAccountId: _selectedType == 'pengeluaran' || _selectedType == 'transfer'
-          ? _selectedAccountId
-          : null,
-      toAccountId: _selectedType == 'pemasukan' || _selectedType == 'transfer'
-          ? _selectedAccountId
-          : null,
+  // ─── Delete Transaction ───
+
+  Future<void> _onDelete() async {
+    if (widget.transaction == null) return;
+    
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Hapus Transaksi?',
+            style: TextStyle(fontFamily: 'Sora', fontWeight: FontWeight.w600)),
+        content: Text('Transaksi ini akan dihapus dan saldo dikembalikan.',
+            style: TextStyle(fontFamily: 'Hanken Grotesk')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Hapus', style: TextStyle(color: AppTokens.statusCritical)),
+          ),
+        ],
+      ),
     );
 
-    debugPrint('TX_SAVE_STEP_02 type=${transaction.type}');
-    debugPrint('TX_SAVE_STEP_03 kategori=${transaction.kategori}');
-    debugPrint('TX_SAVE_STEP_04 amount=${transaction.nominal}');
-    debugPrint('TX_SAVE_STEP_05 fromAccountId=${transaction.fromAccountId}');
-    debugPrint('TX_SAVE_STEP_06 toAccountId=${transaction.toAccountId}');
-
-    // Save to Hive directly so all callers benefit
-    final box = Hive.box<Transaction>('transactions');
-    final countBefore = box.length;
-    debugPrint('TX_SAVE_STEP_07 hive box opened, countBefore=$countBefore');
-
-    if (widget.transaction != null) {
-      // Editing: find existing key and update
-      dynamic existingKey;
-      for (final k in box.keys) {
-        if (box.get(k)?.id == widget.transaction!.id) {
-          existingKey = k;
-          break;
-        }
-      }
-      if (existingKey != null) {
-        await box.put(existingKey, transaction);
-      } else {
-        await box.add(transaction);
-      }
-      // Reverse old transaction's effect on account balance
-      _reverseAccountBalance(widget.transaction!);
-    } else {
-      // Creating new
-      await box.add(transaction);
-    }
-
-    final countAfter = box.length;
-    debugPrint('TX_SAVE_STEP_08 hive saved, countAfter=$countAfter');
-
-    // Verify read-back
-    final lastTx = box.values.last;
-    debugPrint('TX_SAVE_STEP_09 read-back: id=${lastTx.id}, nominal=${lastTx.nominal}, kategori=${lastTx.kategori}');
-
-    // Apply transaction effect on account balance
-    _applyAccountBalance(transaction);
-    debugPrint('TX_SAVE_STEP_10 account balance updated');
-
-    debugPrint('TX_SAVE_STEP_11 navigating pop');
-    Navigator.of(context).pop(transaction);
-  }
-
-  /// Apply transaction effect on account balance
-  /// Find account key by account ID
-  dynamic _findAccountKey(Box<Account> box, String accountId) {
-    for (final k in box.keys) {
-      if (box.get(k)?.id == accountId) return k;
-    }
-    return null;
-  }
-
-  /// Apply transaction effect on account balance
-  void _applyAccountBalance(Transaction t) {
-    final accountBox = Hive.box<Account>('accounts');
-    debugPrint('TX_BALANCE apply: type=${t.type}, from=${t.fromAccountId}, to=${t.toAccountId}, nominal=${t.nominal}');
-    
-    if (t.type == 'pengeluaran' && t.fromAccountId != null) {
-      final key = _findAccountKey(accountBox, t.fromAccountId!);
-      debugPrint('TX_BALANCE found key=$key');
-      if (key != null) {
-        final acc = accountBox.get(key)!;
-        debugPrint('TX_BALANCE old saldo=${acc.saldoSaatIni}');
-        final updated = acc.copyWith(saldoSaatIni: acc.saldoSaatIni - t.nominal);
-        accountBox.put(key, updated);
-        debugPrint('TX_BALANCE new saldo=${updated.saldoSaatIni}');
-      }
-    } else if (t.type == 'pemasukan' && t.toAccountId != null) {
-      final key = _findAccountKey(accountBox, t.toAccountId!);
-      if (key != null) {
-        final acc = accountBox.get(key)!;
-        final updated = acc.copyWith(saldoSaatIni: acc.saldoSaatIni + t.nominal);
-        accountBox.put(key, updated);
-      }
-    }
-  }
-
-  /// Reverse old transaction's effect on account balance (for edits)
-  void _reverseAccountBalance(Transaction t) {
-    final accountBox = Hive.box<Account>('accounts');
-    
-    if (t.type == 'pengeluaran' && t.fromAccountId != null) {
-      final key = _findAccountKey(accountBox, t.fromAccountId!);
-      if (key != null) {
-        final acc = accountBox.get(key)!;
-        final updated = acc.copyWith(saldoSaatIni: acc.saldoSaatIni + t.nominal);
-        accountBox.put(key, updated);
-      }
-    } else if (t.type == 'pemasukan' && t.toAccountId != null) {
-      final key = _findAccountKey(accountBox, t.toAccountId!);
-      if (key != null) {
-        final acc = accountBox.get(key)!;
-        final updated = acc.copyWith(saldoSaatIni: acc.saldoSaatIni - t.nominal);
-        accountBox.put(key, updated);
+    if (confirm == true) {
+      final ok = await TransactionService.delete(widget.transaction!.id);
+      if (ok && mounted) {
+        Navigator.of(context).pop(true);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal menghapus transaksi',
+                style: TextStyle(fontFamily: 'Hanken Grotesk', fontSize: 14)),
+            backgroundColor: AppTokens.statusCritical,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     }
   }
@@ -406,6 +375,13 @@ class _TransactionScreenState extends State<TransactionScreen>
           icon: const Icon(Icons.arrow_back_rounded, color: AppTokens.onSurface),
           onPressed: () => Navigator.of(context).pop(),
         ),
+        actions: [
+          if (widget.transaction != null)
+            IconButton(
+              icon: const Icon(Icons.delete_outline_rounded, color: AppTokens.statusCritical),
+              onPressed: _onDelete,
+            ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: 32),

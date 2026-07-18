@@ -9,8 +9,6 @@ import 'package:catat_uang/utils/app_theme.dart';
 import 'package:catat_uang/models/transaction_model.dart';
 import 'package:catat_uang/models/account_model.dart';
 import 'package:catat_uang/screens/transaction_screen.dart';
-import 'package:catat_uang/services/transaction_processing_service.dart';
-import 'package:catat_uang/services/api_service.dart';
 
 class TransactionListScreen extends StatefulWidget {
   const TransactionListScreen({super.key});
@@ -131,54 +129,18 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
   // ─── Navigation ───
 
   void _navigateToAdd() async {
-    final result = await Navigator.of(context).push(MaterialPageRoute(
+    // TransactionScreen handles save internally (_onSubmit)
+    // No duplicate save needed here
+    await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => const TransactionScreen(),
     ));
-
-    if (result != null && result is Transaction) {
-      final box = Hive.box<Transaction>('transactions');
-      await box.add(result);
-      await TransactionProcessingService.updateAccountBalances(result);
-      await TransactionProcessingService.updateFinancialGoalProgress(result);
-      await TransactionProcessingService.updateDebtLoanPaymentStatus(result);
-      ApiService.createTransaction({
-        'id': result.id,
-        'type': result.type,
-        'kategori': result.kategori,
-        'nominal': result.nominal,
-        'deskripsi': result.deskripsi,
-        'timestamp': result.timestamp.toIso8601String(),
-        'fromAccountId': result.fromAccountId,
-        'toAccountId': result.toAccountId,
-        'tags': result.tags,
-      });
-    }
   }
 
   void _navigateToEdit(Transaction t) async {
-    final result = await Navigator.of(context).push(MaterialPageRoute(
+    // TransactionScreen handles edit internally (_onSubmit)
+    await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => TransactionScreen(transaction: t),
     ));
-
-    if (result != null && result is Transaction) {
-      final box = Hive.box<Transaction>('transactions');
-      // Revert old effects
-      await TransactionProcessingService.updateAccountBalances(
-          t.copyWith(nominal: -t.nominal));
-      await TransactionProcessingService.updateFinancialGoalProgress(
-          t.copyWith(nominal: -t.nominal));
-      await TransactionProcessingService.updateDebtLoanPaymentStatus(
-          t.copyWith(nominal: -t.nominal));
-      // Apply new
-      await TransactionProcessingService.updateAccountBalances(result);
-      await TransactionProcessingService.updateFinancialGoalProgress(result);
-      await TransactionProcessingService.updateDebtLoanPaymentStatus(result);
-      // Update in Hive
-      final map = box.toMap();
-      final key = map.keys.firstWhere(
-          (k) => map[k]!.id == result.id, orElse: () => null);
-      if (key != null) await box.put(key, result);
-    }
   }
 
   // ─── Build ───
