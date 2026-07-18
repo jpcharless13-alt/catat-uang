@@ -25,71 +25,50 @@ class DebtDetailScreen extends StatefulWidget {
 
 class _DebtDetailScreenState extends State<DebtDetailScreen> {
   late Box<DebtLoan> _debtLoanBox;
-  late DebtLoan _currentDebtLoan;
-  late List<Transaction>
-      _localTransactions; // Transaksi yang terkait DebtLoan ini
 
   @override
   void initState() {
     super.initState();
     _debtLoanBox = Hive.box<DebtLoan>('debt_loans');
-    _loadDebtLoanDetails();
-  }
-
-  /// Memuat detail DebtLoan dan transaksi terkait.
-  void _loadDebtLoanDetails() {
-    _currentDebtLoan = _debtLoanBox.get(widget.debtLoanId)!;
-    _localTransactions = widget.allTransactions
-        .where((t) => t.debtLoanId == widget.debtLoanId)
-        .toList();
-    _localTransactions.sort((a, b) => a.timestamp.compareTo(b.timestamp));
-    setState(() {}); // Perbarui UI setelah data dimuat
   }
 
   /// Mencatat pembayaran baru untuk DebtLoan ini.
   void _recordNewPayment() async {
+    final currentDebtLoan = _debtLoanBox.get(widget.debtLoanId)!;
     final paymentType =
-        _currentDebtLoan.tipe == 'utang' ? 'pengeluaran' : 'pemasukan';
+        currentDebtLoan.tipe == 'utang' ? 'pengeluaran' : 'pemasukan';
     final result = await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => TransactionScreen(
           transaction: Transaction.empty().copyWith(
-            kategori: _currentDebtLoan
+            kategori: currentDebtLoan
                 .namaPihak, // Kategori transaksi pembayaran adalah nama pihak
             type: paymentType,
-            debtLoanId: _currentDebtLoan.id, // Link ke DebtLoan ini
+            debtLoanId: currentDebtLoan.id, // Link ke DebtLoan ini
           ),
           initialType: paymentType,
         ),
       ),
     );
-
-    if (result != null && result is Transaction) {
-      // Transaksi pembayaran akan ditambahkan ke Hive di CatatScreen
-      // Kita hanya perlu memuat ulang data di sini
-      _loadDebtLoanDetails();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Pembayaran berhasil dicatat.'),
-            backgroundColor: Colors.green),
-      );
-    }
   }
 
   /// Menghapus transaksi terkait dari DebtLoan ini.
   void _deleteTransaction(String transactionId) async {
+    final currentDebtLoan = _debtLoanBox.get(widget.debtLoanId)!;
+    final localTransactions = widget.allTransactions
+        .where((t) => t.debtLoanId == widget.debtLoanId)
+        .toList();
     final transactionBox = Hive.box<Transaction>('transactions');
     final transactionToDelete =
-        _localTransactions.firstWhere((t) => t.id == transactionId);
+        localTransactions.firstWhere((t) => t.id == transactionId);
 
     // Batalkan efek transaksi pada DebtLoan master
-    final updatedDebtLoan = _currentDebtLoan.copyWith(
+    final updatedDebtLoan = currentDebtLoan.copyWith(
       jumlahTerbayar:
-          _currentDebtLoan.jumlahTerbayar - transactionToDelete.nominal,
+          currentDebtLoan.jumlahTerbayar - transactionToDelete.nominal,
     );
-    await _debtLoanBox.put(_currentDebtLoan.id, updatedDebtLoan);
-    await ApiService.updateDebtLoan(_currentDebtLoan.id, {
+    await _debtLoanBox.put(currentDebtLoan.id, updatedDebtLoan);
+    await ApiService.updateDebtLoan(currentDebtLoan.id, {
       'jumlahTerbayar': updatedDebtLoan.jumlahTerbayar,
     });
 
@@ -99,14 +78,6 @@ class _DebtDetailScreenState extends State<DebtDetailScreen> {
       await transactionBox.delete(key);
     }
     await ApiService.deleteTransaction(transactionId);
-
-    _loadDebtLoanDetails(); // Muat ulang data
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content: Text('Transaksi berhasil dihapus.'),
-          backgroundColor: Colors.red),
-    );
   }
 
   // Fungsi untuk mencari key di Hive berdasarkan ID transaksi
@@ -122,44 +93,54 @@ class _DebtDetailScreenState extends State<DebtDetailScreen> {
     final formatCurrency =
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
-    final bool isLunas =
-        (_currentDebtLoan.jumlahPokok - _currentDebtLoan.jumlahTerbayar) <= 0;
-
     return Scaffold(
-      appBar: AppBar(title: Text('Detail: ${_currentDebtLoan.namaPihak}')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: _buildSummaryCard(formatCurrency, _currentDebtLoan, isLunas),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Linimasa Transaksi',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                Text('${_localTransactions.length} kejadian'),
-              ],
-            ),
-          ),
-          const Divider(indent: 16, endIndent: 16),
-          Expanded(
-            child: _localTransactions.isEmpty
-                ? const Center(
-                    child: Text('Belum ada riwayat transaksi terkait.'))
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    itemCount: _localTransactions.length,
-                    itemBuilder: (context, index) {
-                      return _buildTimelineTile(
-                          _localTransactions[index], formatCurrency);
-                    },
-                  ),
-          ),
-        ],
+      appBar: AppBar(title: Text('Detail')),
+      body: ValueListenableBuilder<Box<DebtLoan>>(
+        valueListenable: _debtLoanBox.listenable(),
+        builder: (context, box, _) {
+          final currentDebtLoan = box.get(widget.debtLoanId)!;
+          final localTransactions = widget.allTransactions
+              .where((t) => t.debtLoanId == widget.debtLoanId)
+              .toList()
+            ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+          final bool isLunas =
+              (currentDebtLoan.jumlahPokok - currentDebtLoan.jumlahTerbayar) <= 0;
+
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: _buildSummaryCard(formatCurrency, currentDebtLoan, isLunas),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Linimasa Transaksi',
+                        style:
+                            TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text('${localTransactions.length} kejadian'),
+                  ],
+                ),
+              ),
+              const Divider(indent: 16, endIndent: 16),
+              Expanded(
+                child: localTransactions.isEmpty
+                    ? const Center(
+                        child: Text('Belum ada riwayat transaksi terkait.'))
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        itemCount: localTransactions.length,
+                        itemBuilder: (context, index) {
+                          return _buildTimelineTile(
+                              localTransactions[index], formatCurrency);
+                        },
+                      ),
+              ),
+            ],
+          );
+        },
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _recordNewPayment,

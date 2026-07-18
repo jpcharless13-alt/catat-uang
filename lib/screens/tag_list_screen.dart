@@ -6,6 +6,8 @@ import 'package:catat_uang/services/tag_service.dart';
 import 'package:catat_uang/widgets/tag_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:hive/hive.dart';
 
 /// Layar untuk menampilkan daftar tag dan mengelola CRUD-nya.
 class TagListScreen extends StatefulWidget {
@@ -16,24 +18,12 @@ class TagListScreen extends StatefulWidget {
 }
 
 class _TagListScreenState extends State<TagListScreen> {
-  List<Tag> _tags = [];
-  bool _isLoading = true;
+  late Box<Tag> _tagBox;
 
   @override
   void initState() {
     super.initState();
-    _loadTags();
-  }
-
-  Future<void> _loadTags() async {
-    setState(() => _isLoading = true);
-    final tags = await TagService.getTags();
-    if (mounted) {
-      setState(() {
-        _tags = tags;
-        _isLoading = false;
-      });
-    }
+    _tagBox = Hive.box<Tag>('tags');
   }
 
   void _showCreateTagDialog() {
@@ -63,8 +53,9 @@ class _TagListScreenState extends State<TagListScreen> {
               if (nama.isEmpty) return;
               Navigator.of(ctx).pop();
               final tag = await TagService.createTag(nama);
-              if (tag != null && mounted) {
-                _loadTags();
+              if (tag != null) {
+                await _tagBox.put(tag.id, tag);
+                if (!mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('Tag "$nama" berhasil dibuat.'),
@@ -112,8 +103,8 @@ class _TagListScreenState extends State<TagListScreen> {
               if (nama.isEmpty) return;
               Navigator.of(ctx).pop();
               final updated = await TagService.updateTag(tag.id, nama: nama);
-              if (updated != null && mounted) {
-                _loadTags();
+              if (updated != null) {
+                await _tagBox.put(updated.id, updated);
               }
             },
             child: const Text('Simpan'),
@@ -147,20 +138,20 @@ class _TagListScreenState extends State<TagListScreen> {
     if (confirm != true) return;
 
     final success = await TagService.deleteTag(tag.id);
-    if (success && mounted) {
-      _loadTags();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Tag "${tag.nama}" berhasil dihapus.'),
-          backgroundColor: Colors.green,
-        ),
+    if (success) {
+      final key = _tagBox.keys.firstWhere(
+        (k) => _tagBox.get(k)?.id == tag.id,
+        orElse: () => null,
       );
+      if (key != null) await _tagBox.delete(key);
     }
   }
 
   void _togglePin(Tag tag) async {
-    await TagService.updateTag(tag.id, isPinned: !tag.isPinned);
-    _loadTags();
+    final updated = await TagService.updateTag(tag.id, isPinned: !tag.isPinned);
+    if (updated != null) {
+      await _tagBox.put(updated.id, updated);
+    }
   }
 
   @override
@@ -179,135 +170,139 @@ class _TagListScreenState extends State<TagListScreen> {
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _tags.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+      body: ValueListenableBuilder<Box<Tag>>(
+        valueListenable: _tagBox.listenable(),
+        builder: (context, box, _) {
+          final tags = box.values.toList();
+
+          if (tags.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.label_off,
+                      size: 64, color: Colors.grey.shade400),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Belum ada tag.\nTekan tombol + untuk membuat tag.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Gunakan #nota saat input transaksi\nuntuk otomatis membuat tag.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 12, color: Colors.grey.shade500),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(8),
+            itemCount: tags.length,
+            itemBuilder: (context, index) {
+              final tag = tags[index];
+              return Card(
+                margin: const EdgeInsets.symmetric(
+                    vertical: 4, horizontal: 4),
+                child: ListTile(
+                  leading: TagChip(
+                    tagName: tag.nama,
+                    compact: true,
+                  ),
+                  title: Row(
                     children: [
-                      Icon(Icons.label_off,
-                          size: 64, color: Colors.grey.shade400),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Belum ada tag.\nTekan tombol + untuk membuat tag.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 16, color: Colors.grey),
+                      Expanded(
+                        child: Text(
+                          tag.nama,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Gunakan #nota saat input transaksi\nuntuk otomatis membuat tag.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 12, color: Colors.grey.shade500),
+                      if (tag.isPinned)
+                        Icon(Icons.push_pin,
+                            size: 16,
+                            color: Theme.of(context).primaryColor),
+                    ],
+                  ),
+                  subtitle: Text(
+                    '${tag.transactionCount} transaksi • ${formatCurrency.format(tag.totalNominal)}',
+                    style: TextStyle(
+                        fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'pin':
+                          _togglePin(tag);
+                          break;
+                        case 'edit':
+                          _showEditTagDialog(tag);
+                          break;
+                        case 'delete':
+                          _deleteTag(tag);
+                          break;
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'pin',
+                        child: Row(
+                          children: [
+                            Icon(
+                              tag.isPinned
+                                  ? Icons.push_pin_outlined
+                                  : Icons.push_pin,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(tag.isPinned ? 'Unpin' : 'Pin'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            Icon(Icons.edit, size: 18),
+                            SizedBox(width: 8),
+                            Text('Edit'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(Icons.delete,
+                                size: 18, color: Colors.red),
+                            SizedBox(width: 8),
+                            Text('Hapus',
+                                style: TextStyle(color: Colors.red)),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadTags,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(8),
-                    itemCount: _tags.length,
-                    itemBuilder: (context, index) {
-                      final tag = _tags[index];
-                      return Card(
-                        margin: const EdgeInsets.symmetric(
-                            vertical: 4, horizontal: 4),
-                        child: ListTile(
-                          leading: TagChip(
-                            tagName: tag.nama,
-                            compact: true,
-                          ),
-                          title: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  tag.nama,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              ),
-                              if (tag.isPinned)
-                                Icon(Icons.push_pin,
-                                    size: 16,
-                                    color: Theme.of(context).primaryColor),
-                            ],
-                          ),
-                          subtitle: Text(
-                            '${tag.transactionCount} transaksi • ${formatCurrency.format(tag.totalNominal)}',
-                            style: TextStyle(
-                                fontSize: 12, color: Colors.grey.shade600),
-                          ),
-                          trailing: PopupMenuButton<String>(
-                            onSelected: (value) {
-                              switch (value) {
-                                case 'pin':
-                                  _togglePin(tag);
-                                  break;
-                                case 'edit':
-                                  _showEditTagDialog(tag);
-                                  break;
-                                case 'delete':
-                                  _deleteTag(tag);
-                                  break;
-                              }
-                            },
-                            itemBuilder: (context) => [
-                              PopupMenuItem(
-                                value: 'pin',
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      tag.isPinned
-                                          ? Icons.push_pin_outlined
-                                          : Icons.push_pin,
-                                      size: 18,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(tag.isPinned ? 'Unpin' : 'Pin'),
-                                  ],
-                                ),
-                              ),
-                              const PopupMenuItem(
-                                value: 'edit',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.edit, size: 18),
-                                    SizedBox(width: 8),
-                                    Text('Edit'),
-                                  ],
-                                ),
-                              ),
-                              const PopupMenuItem(
-                                value: 'delete',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.delete,
-                                        size: 18, color: Colors.red),
-                                    SizedBox(width: 8),
-                                    Text('Hapus',
-                                        style: TextStyle(color: Colors.red)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    TagStatsScreen(tag: tag),
-                              ),
-                            );
-                          },
-                        ),
-                      );
-                    },
-                  ),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            TagStatsScreen(tag: tag),
+                      ),
+                    );
+                  },
                 ),
+              );
+            },
+          );
+        },
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showCreateTagDialog,
         tooltip: 'Buat Tag Baru',

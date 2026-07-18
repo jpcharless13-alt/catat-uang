@@ -6,6 +6,7 @@ import '../models/book_model.dart';
 import '../models/transaction_model.dart';
 import '../services/api_service.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:hive/hive.dart';
 import 'add_edit_book_screen.dart';
 
 /// Layar daftar buku akun (multi-buku) dengan ringkasan per buku.
@@ -17,36 +18,12 @@ class BookListScreen extends StatefulWidget {
 }
 
 class _BookListScreenState extends State<BookListScreen> {
-  List<AccountBook> _books = [];
-  bool _isLoading = true;
+  late Box<AccountBook> _bookBox;
 
   @override
   void initState() {
     super.initState();
-    _loadBooks();
-  }
-
-  Future<void> _loadBooks() async {
-    setState(() => _isLoading = true);
-    try {
-      final response = await ApiService.getBooks();
-      if (response['success'] == true) {
-        final List<dynamic> data = response['data']['data'] ?? [];
-        setState(() {
-          _books = data.map((json) => AccountBook.fromJson(json)).toList();
-          _isLoading = false;
-        });
-      } else {
-        setState(() => _isLoading = false);
-      }
-    } catch (e) {
-      setState(() => _isLoading = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
-      }
-    }
+    _bookBox = Hive.box<AccountBook>('account_books');
   }
 
   void _navigateToAddEdit({AccountBook? book}) async {
@@ -55,9 +32,6 @@ class _BookListScreenState extends State<BookListScreen> {
         builder: (context) => AddEditBookScreen(book: book),
       ),
     );
-    if (result != null) {
-      _loadBooks();
-    }
   }
 
   void _deleteBook(AccountBook book) async {
@@ -78,7 +52,6 @@ class _BookListScreenState extends State<BookListScreen> {
     if (confirm == true) {
       final response = await ApiService.deleteBook(book.id);
       if (response['success'] == true) {
-        _loadBooks();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Buku berhasil dihapus'), backgroundColor: Colors.green),
@@ -117,35 +90,39 @@ class _BookListScreenState extends State<BookListScreen> {
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _books.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.book_outlined, size: 64, color: Colors.grey.shade400),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Belum ada buku.\nTekan + untuk membuat buku baru.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 16, color: Colors.grey),
-                      ),
-                    ],
+      body: ValueListenableBuilder<Box<AccountBook>>(
+        valueListenable: _bookBox.listenable(),
+        builder: (context, box, _) {
+          final books = box.values.toList();
+
+          if (books.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.book_outlined, size: 64, color: Colors.grey.shade400),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Belum ada buku.\nTekan + untuk membuat buku baru.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, color: Colors.grey),
                   ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadBooks,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: _books.length,
-                    itemBuilder: (context, index) {
-                      final book = _books[index];
-                      final summary = _getBookSummary(book.id);
-                      return _buildBookCard(book, summary, formatCurrency);
-                    },
-                  ),
-                ),
+                ],
+              ),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: books.length,
+            itemBuilder: (context, index) {
+              final book = books[index];
+              final summary = _getBookSummary(book.id);
+              return _buildBookCard(book, summary, formatCurrency);
+            },
+          );
+        },
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _navigateToAddEdit(),
         tooltip: 'Tambah Buku',
