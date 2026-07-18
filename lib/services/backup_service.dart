@@ -70,8 +70,20 @@ class BackupService {
 
   /// Restore data dari JSON string ke Hive boxes.
   /// Return jumlah item yang di-restore per box.
+  /// Validates JSON structure before restoring.
   static Future<Map<String, int>> restoreFromJson(String jsonStr) async {
     final data = json.decode(jsonStr) as Map<String, dynamic>;
+    
+    // Validate: must have at least one known box key
+    const knownKeys = [
+      'transactions', 'accounts', 'categories', 'budgets',
+      'goals', 'debt_loans', 'tags', 'wishlists',
+    ];
+    final hasValidKey = knownKeys.any((k) => data.containsKey(k) && data[k] is List);
+    if (!hasValidKey) {
+      throw Exception('File backup tidak valid: tidak ditemukan data yang dikenal.');
+    }
+    
     final result = <String, int>{};
 
     result['transactions'] = await _restoreBox('transactions', data['transactions']);
