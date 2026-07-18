@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 import '../models/account_model.dart';
+import '../models/transaction_model.dart';
 import '../services/api_service.dart';
 import '../utils/app_theme.dart';
 import 'add_edit_account_screen.dart';
@@ -19,22 +20,11 @@ class AccountListScreen extends StatefulWidget {
 
 class _AccountListScreenState extends State<AccountListScreen> {
   late Box<Account> _accountBox;
-  late List<Account> _accounts;
 
   @override
   void initState() {
     super.initState();
     _accountBox = Hive.box<Account>('accounts');
-    _loadAccounts();
-  }
-
-  /// Memuat daftar akun dari Hive.
-  void _loadAccounts() {
-    setState(() {
-      _accounts = _accountBox.values.toList();
-      _accounts.sort((a, b) =>
-          a.namaAkun.compareTo(b.namaAkun)); // Urutkan berdasarkan nama akun
-    });
   }
 
   /// Navigasi ke layar tambah/edit akun.
@@ -63,7 +53,6 @@ class _AccountListScreenState extends State<AccountListScreen> {
         await _accountBox.put(result.id, result);
         await ApiService.updateAccount(result.id, data);
       }
-      _loadAccounts();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -77,14 +66,53 @@ class _AccountListScreenState extends State<AccountListScreen> {
 
   /// Menghapus akun dari Hive dan API.
   void _deleteAccount(Account account) async {
+    // Check if account has transactions
+    final txBox = Hive.box<Transaction>('transactions');
+    final txCount = txBox.values.where((t) =>
+        t.fromAccountId == account.id || t.toAccountId == account.id).length;
+
+    if (txCount > 0) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Akun "${account.namaAkun}" punya $txCount transaksi. '
+            'Tidak bisa dihapus. Nonaktifkan saja.',
+          ),
+          backgroundColor: AppTokens.statusCritical,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+      return;
+    }
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Akun?'),
+        content: Text('Akun "${account.namaAkun}" akan dihapus permanen.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Hapus', style: TextStyle(color: AppTokens.statusCritical)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
     await _accountBox.delete(account.id);
-    await ApiService.deleteAccount(account.id);
-    _loadAccounts();
+    try { await ApiService.deleteAccount(account.id); } catch (_) {}
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Akun ${account.namaAkun} berhasil dihapus.'),
-        backgroundColor: AppTokens.statusCritical,
+        backgroundColor: AppTokens.statusSafe,
       ),
     );
   }
@@ -93,19 +121,6 @@ class _AccountListScreenState extends State<AccountListScreen> {
   Widget build(BuildContext context) {
     final formatCurrency =
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-
-    // Hitung Net Worth
-    double totalAsset = 0;
-    double totalDebt = 0;
-    for (final account in _accounts) {
-      if (!account.isActive) continue;
-      if (account.isAsset) {
-        totalAsset += account.saldoSaatIni;
-      } else if (account.isDebt) {
-        totalDebt += account.saldoSaatIni;
-      }
-    }
-    final netWorth = totalAsset - totalDebt;
 
     return Scaffold(
       appBar: AppBar(
@@ -118,25 +133,43 @@ class _AccountListScreenState extends State<AccountListScreen> {
           ),
         ],
       ),
-      body: _accounts.isEmpty
-          ? const Center(
+      body: ValueListenableBuilder<Box<Account>>(
+        valueListenable: _accountBox.listenable(),
+        builder: (context, box, _) {
+          final accounts = box.values.toList()
+            ..sort((a, b) => a.namaAkun.compareTo(b.namaAkun));
+          
+          if (accounts.isEmpty) {
+            return const Center(
               child: Text(
                 'Belum ada akun yang dibuat.\nTekan tombol + untuk memulai.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 16, color: AppTokens.outline),
               ),
-            )
-          : Column(
-              children: [
-                // Net Worth Card
-                _buildNetWorthCard(formatCurrency, netWorth, totalAsset, totalDebt),
-                // Account list
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(8),
-                    itemCount: _accounts.length,
-                    itemBuilder: (context, index) {
-                      final account = _accounts[index];
+            );
+          }
+
+          double totalAsset = 0;
+          double totalDebt = 0;
+          for (final account in accounts) {
+            if (!account.isActive) continue;
+            if (account.isAsset) {
+              totalAsset += account.saldoSaatIni;
+            } else if (account.isDebt) {
+              totalDebt += account.saldoSaatIni;
+            }
+          }
+          final netWorth = totalAsset - totalDebt;
+
+          return Column(
+            children: [
+              _buildNetWorthCard(formatCurrency, netWorth, totalAsset, totalDebt),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(8),
+                  itemCount: accounts.length,
+                  itemBuilder: (context, index) {
+                    final account = accounts[index];
                       return Card(
                         margin:
                             const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
@@ -206,7 +239,9 @@ class _AccountListScreenState extends State<AccountListScreen> {
                   ),
                 ),
               ],
-            ),
+            );
+        },
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _navigateToAddEditAccount(),
         tooltip: 'Tambah Akun Baru',
