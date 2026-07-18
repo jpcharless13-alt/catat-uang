@@ -87,6 +87,7 @@ Future<void> alarmCallback() async {
     await Hive.openBox('settings');
     await Hive.openBox<SaldoAmanConfig>('saldo_aman');
     await Hive.openBox<AccountBook>('account_books');
+    await Hive.openBox<Tag>('tags');
     await Hive.openBox<Wishlist>('wishlists');
     await Hive.openBox<GoalRecord>('goal_records');
 
@@ -144,6 +145,7 @@ Future<void> appInit() async {
   await Hive.openBox('settings');
   await Hive.openBox<SaldoAmanConfig>('saldo_aman');
   await Hive.openBox<AccountBook>('account_books');
+  await Hive.openBox<Tag>('tags');
   await Hive.openBox<Wishlist>('wishlists');
   await Hive.openBox<GoalRecord>('goal_records');
 

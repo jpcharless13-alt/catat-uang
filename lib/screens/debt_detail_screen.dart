@@ -37,7 +37,7 @@ class _DebtDetailScreenState extends State<DebtDetailScreen> {
     final currentDebtLoan = _debtLoanBox.get(widget.debtLoanId)!;
     final paymentType =
         currentDebtLoan.tipe == 'utang' ? 'pengeluaran' : 'pemasukan';
-    final result = await Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => TransactionScreen(
           transaction: Transaction.empty().copyWith(
@@ -94,7 +94,7 @@ class _DebtDetailScreenState extends State<DebtDetailScreen> {
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
     return Scaffold(
-      appBar: AppBar(title: Text('Detail')),
+      appBar: AppBar(title: const Text('Detail')),
       body: ValueListenableBuilder<Box<DebtLoan>>(
         valueListenable: _debtLoanBox.listenable(),
         builder: (context, box, _) {

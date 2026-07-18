@@ -7,7 +7,6 @@ import 'package:catat_uang/widgets/tag_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:hive/hive.dart';
 
 /// Layar untuk menampilkan daftar tag dan mengelola CRUD-nya.
 class TagListScreen extends StatefulWidget {

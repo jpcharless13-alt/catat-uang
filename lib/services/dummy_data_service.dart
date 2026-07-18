@@ -19,7 +19,11 @@ class DummyDataService {
   static const _userId = 'default_user';
 
   /// Generate all dummy data. Returns summary string.
+  /// Clears old dummy data first (identified by ID prefix 'dummy-').
   static Future<String> generate() async {
+    // Clear old dummy data first
+    await clearDummyData();
+
     final accounts = _generateAccounts();
     final categories = _generateCategories();
     final transactions = _generateTransactions(accounts, categories);
@@ -550,7 +554,7 @@ class DummyDataService {
       deskripsi: deskripsi,
       timestamp: ts,
       fromAccountId: accountId,
-      tags: tags,
+      tags: [...?tags, dummyTag],
     );
   }
 
@@ -570,7 +574,7 @@ class DummyDataService {
       deskripsi: deskripsi,
       timestamp: ts,
       toAccountId: accountId,
-      tags: tags,
+      tags: [...?tags, dummyTag],
     );
   }
 
@@ -578,6 +582,57 @@ class DummyDataService {
     // Round to nearest 500 for realistic amounts
     final raw = min + _rng.nextDouble() * (max - min);
     return (raw / 500).round() * 500.0;
+  }
+
+  /// Marker tag to identify dummy transactions
+  static const dummyTag = '#dummy';
+
+  /// Check if a transaction is dummy data
+  static bool isDummyTransaction(Transaction t) {
+    return t.tags.contains(dummyTag) || t.id.startsWith('dummy-');
+  }
+
+  /// Clear all dummy data from Hive boxes.
+  /// Removes transactions with dummy marker, then resets accounts/categories/budgets.
+  static Future<void> clearDummyData() async {
+    // Clear dummy transactions
+    final txBox = Hive.box<Transaction>('transactions');
+    final dummyKeys = <dynamic>[];
+    for (final key in txBox.keys) {
+      final t = txBox.get(key);
+      if (t != null && isDummyTransaction(t)) {
+        dummyKeys.add(key);
+      }
+    }
+    for (final key in dummyKeys) {
+      await txBox.delete(key);
+    }
+
+    // Clear all accounts (dummy accounts don't have marker, just clear all)
+    final accBox = Hive.box<Account>('accounts');
+    await accBox.clear();
+
+    // Clear categories
+    final catBox = Hive.box<Category>('categories');
+    await catBox.clear();
+
+    // Clear budgets
+    final budgetBox = Hive.box<Budget>('budgets');
+    await budgetBox.clear();
+
+    // Clear goals + records
+    final goalsBox = Hive.box<FinancialGoal>('goals');
+    await goalsBox.clear();
+    final grBox = Hive.box<GoalRecord>('goal_records');
+    await grBox.clear();
+
+    // Clear wishlists
+    final wBox = Hive.box<Wishlist>('wishlists');
+    await wBox.clear();
+
+    // Clear saldo aman
+    final saBox = Hive.box<SaldoAmanConfig>('saldo_aman');
+    await saBox.clear();
   }
 
   static T _pick<T>(List<T> list) {

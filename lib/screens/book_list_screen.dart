@@ -6,7 +6,6 @@ import '../models/book_model.dart';
 import '../models/transaction_model.dart';
 import '../services/api_service.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:hive/hive.dart';
 import 'add_edit_book_screen.dart';
 
 /// Layar daftar buku akun (multi-buku) dengan ringkasan per buku.
@@ -27,7 +26,7 @@ class _BookListScreenState extends State<BookListScreen> {
   }
 
   void _navigateToAddEdit({AccountBook? book}) async {
-    final result = await Navigator.of(context).push<AccountBook>(
+    await Navigator.of(context).push<AccountBook>(
       MaterialPageRoute(
         builder: (context) => AddEditBookScreen(book: book),
       ),
