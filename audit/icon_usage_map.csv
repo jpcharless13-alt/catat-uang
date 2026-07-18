@@ -1,0 +1,31 @@
+Icon_File,Screen,Widget,Label_Fungsi
+fitur-tag.png,dashboard,Quick Action,Catat
+fitur-saldo-aman.png,dashboard,Quick Action,Cek Saldo
+fitur-kalender.png,dashboard,Quick Action,Kalender
+fitur-export.png,dashboard,Quick Action,Export
+makanan.png,dashboard,transaction,stats,Kategori Grid,Makanan & Minuman
+kopi-minuman.png,dashboard,transaction,stats,Kategori Grid,Kopi & Minuman
+bahan-baku.png,dashboard,transaction,stats,Kategori Grid,Bahan Baku
+transportasi.png,dashboard,transaction,stats,Kategori Grid,Transportasi
+nongkrong.png,dashboard,transaction,stats,Kategori Grid,Nongkrong
+belanja-online.png,dashboard,transaction,stats,Kategori Grid,Belanja Online
+tagihan.png,dashboard,transaction,stats,Kategori Grid,Tagihan
+hiburan.png,dashboard,transaction,stats,Kategori Grid,Hiburan
+kesehatan.png,dashboard,transaction,stats,Kategori Grid,Kesehatan
+omzet.png,dashboard,transaction,stats,Kategori Grid,Omzet
+kas-tunai.png,wallet,Account List,Kas Tunai
+bank.png,wallet,Account List,Bank
+e-wallet.png,wallet,Account List,E-Wallet
+kartu-kredit.png,wallet,Account List,Kartu Kredit
+investasi.png,wallet,stats,Account List,Investasi
+tabungan.png,wallet,goals,Account List,Tabungan
+pinjaman.png,wallet,Account List,Pinjaman
+nav-home.png,bottom_nav,Bottom Nav,Home Active
+nav-stats.png,bottom_nav,Bottom Nav,Stats Active
+nav-fab.png,bottom_nav,Bottom Nav,FAB
+nav-wallet.png,bottom_nav,Bottom Nav,Wallet Active
+nav-more.png,bottom_nav,Bottom Nav,More Active
+nav-home-inactive.png,bottom_nav,Bottom Nav,Home Inactive
+nav-stats-inactive.png,bottom_nav,Bottom Nav,Stats Inactive
+nav-wallet-inactive.png,bottom_nav,Bottom Nav,Wallet Inactive
+nav-more-inactive.png,bottom_nav,Bottom Nav,More Inactive

@@ -1,0 +1,46 @@
+Asset,Folder,Size_KB,Hash_MD5,Dipanggil_Code,Tampil_Runtime,Fungsi
+bank.png,akun,218,88fa119a,YA,YA,Akun bank
+e-wallet.png,akun,126,a30aeec0,YA,YA,Akun e-wallet
+investasi.png,akun,186,86480b14,YA,YA,Akun investasi
+kartu-kredit.png,akun,154,52911bb9,YA,YA,Akun kartu-kredit
+kas-tunai.png,akun,226,5fd6bd55,YA,YA,Akun kas-tunai
+pinjaman.png,akun,216,d2ed9c09,YA,YA,Akun pinjaman
+tabungan.png,akun,218,27bcffb9,YA,YA,Akun tabungan
+nav-home-active.png,bottom-nav,128,00223b14,TIDAK,TIDAK,Bottom Nav Active (UNUSED) home
+nav-home-inactive.png,bottom-nav,220,5cc5fbea,YA,YA,Bottom Nav Inactive home
+nav-more-active.png,bottom-nav,191,007d6e9a,TIDAK,TIDAK,Bottom Nav Active (UNUSED) more
+nav-more-inactive.png,bottom-nav,156,4b2339d0,YA,YA,Bottom Nav Inactive more
+nav-stats-active.png,bottom-nav,122,4733f08e,TIDAK,TIDAK,Bottom Nav Active (UNUSED) stats
+nav-stats-inactive.png,bottom-nav,140,e0d3caca,YA,YA,Bottom Nav Inactive stats
+nav-wallet-active.png,bottom-nav,153,5f44bc62,TIDAK,TIDAK,Bottom Nav Active (UNUSED) wallet
+nav-wallet-inactive.png,bottom-nav,151,f93228fb,YA,YA,Bottom Nav Inactive wallet
+fitur-backup.png,fitur,217,c5b12bf5,TIDAK,TIDAK,Fitur backup
+fitur-export.png,fitur,131,a4b98f8f,YA,YA,Fitur export
+fitur-goal.png,fitur,141,639532ef,TIDAK,TIDAK,Fitur goal
+fitur-insight.png,fitur,196,c660c878,TIDAK,TIDAK,Fitur insight
+fitur-kalender.png,fitur,134,665c77b5,YA,YA,Fitur kalender
+fitur-saldo-aman.png,fitur,163,6886424a,YA,YA,Fitur saldo-aman
+fitur-tag.png,fitur,154,90a39184,YA,YA,Fitur tag
+fitur-wishlist.png,fitur,169,9551e118,TIDAK,TIDAK,Fitur wishlist
+nav-home.png,fitur,125,0bea2e92,TIDAK,TIDAK,Fitur nav-home
+bahan-baku.png,kategori,195,8adb49c4,YA,YA,Kategori bahan-baku
+belanja-online.png,kategori,119,aa58ece4,YA,YA,Kategori belanja-online
+hiburan.png,kategori,223,646cf7f2,YA,YA,Kategori hiburan
+kesehatan.png,kategori,182,79f92aa5,YA,YA,Kategori kesehatan
+kopi-minuman.png,kategori,148,70c53124,YA,YA,Kategori kopi-minuman
+makanan.png,kategori,184,fda0c128,YA,YA,Kategori makanan
+nongkrong.png,kategori,232,17e1c523,YA,YA,Kategori nongkrong
+omzet.png,kategori,167,f56dea0c,YA,YA,Kategori omzet
+tagihan.png,kategori,124,03bbccf4,YA,YA,Kategori tagihan
+transportasi.png,kategori,278,800e6957,YA,YA,Kategori transportasi
+nav-fab.png,navigasi,163,e1b1ebcd,YA,YA,Bottom Nav Active fab
+nav-home.png,navigasi,134,4db4a674,YA,YA,Bottom Nav Active home
+nav-more.png,navigasi,179,389c6e72,YA,YA,Bottom Nav Active more
+nav-stats.png,navigasi,139,35b3aa41,YA,YA,Bottom Nav Active stats
+nav-wallet.png,navigasi,205,884d78bf,YA,YA,Bottom Nav Active wallet
+persona-ayah.png,persona,148,ccffab3f,TIDAK,TIDAK,Persona ayah
+persona-genz.png,persona,201,100b7190,TIDAK,TIDAK,Persona genz
+persona-ibu.png,persona,135,69d3411a,TIDAK,TIDAK,Persona ibu
+status-aman.png,status,153,5c749802,TIDAK,TIDAK,Status aman
+status-hati-hati.png,status,169,ed5075b2,TIDAK,TIDAK,Status hati-hati
+status-kritis.png,status,161,d271d406,TIDAK,TIDAK,Status kritis

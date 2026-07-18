@@ -1,0 +1,16 @@
+Asset,Screens,Count
+assets/coffee/icons/akun/investasi.png,statistics_screen.dart; wallet_screen.dart,2
+assets/coffee/icons/akun/tabungan.png,dashboard_screen.dart; financial_goals_screen.dart; goal_card.dart; wallet_screen.dart,4
+assets/coffee/icons/kategori/bahan-baku.png,category_icon_grid.dart; dashboard_screen.dart; statistics_screen.dart; transaction_screen.dart,4
+assets/coffee/icons/kategori/belanja-online.png,category_icon_grid.dart; dashboard_screen.dart; statistics_screen.dart; transaction_screen.dart,4
+assets/coffee/icons/kategori/hiburan.png,category_icon_grid.dart; dashboard_screen.dart; statistics_screen.dart; transaction_screen.dart,4
+assets/coffee/icons/kategori/kesehatan.png,category_icon_grid.dart; dashboard_screen.dart; statistics_screen.dart; transaction_screen.dart,4
+assets/coffee/icons/kategori/kopi-minuman.png,category_icon_grid.dart; dashboard_screen.dart; statistics_screen.dart; transaction_screen.dart,4
+assets/coffee/icons/kategori/makanan.png,category_icon_grid.dart; dashboard_screen.dart; statistics_screen.dart; transaction_screen.dart,4
+assets/coffee/icons/kategori/nongkrong.png,category_icon_grid.dart; dashboard_screen.dart; statistics_screen.dart; transaction_screen.dart,4
+assets/coffee/icons/kategori/omzet.png,category_icon_grid.dart; dashboard_screen.dart; statistics_screen.dart; transaction_screen.dart,4
+assets/coffee/icons/kategori/tagihan.png,category_icon_grid.dart; dashboard_screen.dart; statistics_screen.dart; transaction_screen.dart,4
+assets/coffee/icons/kategori/transportasi.png,category_icon_grid.dart; dashboard_screen.dart; statistics_screen.dart; transaction_screen.dart,4
+assets/coffee/icons/persona/persona-ayah.png,persona_selector_screen.dart; settings_screen.dart,2
+assets/coffee/icons/persona/persona-genz.png,persona_selector_screen.dart; settings_screen.dart,2
+assets/coffee/icons/persona/persona-ibu.png,persona_selector_screen.dart; settings_screen.dart,2

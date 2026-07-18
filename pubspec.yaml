@@ -1,0 +1,78 @@
+name: catat_uang
+description: Aplikasi pencatatan keuangan berbasis suara dan AI.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # --- Daftar Dependensi Utama ---
+  cupertino_icons: ^1.0.8
+  csv: ^6.0.0
+  flutter_dotenv: ^5.1.0
+  http: ^1.2.2
+  image_picker: ^1.0.7
+  intl: ^0.20.2
+  path_provider: ^2.1.3
+  permission_handler: ^11.3.1
+  share_plus: ^11.1.0
+  speech_to_text: ^7.3.0
+  pie_chart: ^5.4.0
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  uuid: ^4.4.0
+  android_alarm_manager_plus: ^4.0.8
+  flutter_local_notifications: ^17.1.2
+  shared_preferences: ^2.2.2
+  url_launcher: ^6.3.1
+  local_auth: ^2.3.0
+  flutter_secure_storage: ^9.2.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  hive_generator: ^2.0.1
+  build_runner: ^2.4.13
+
+
+flutter:
+  uses-material-design: true
+  
+  # Aset (seperti file .env dan prompt) harus didaftarkan di sini
+  assets:
+    - .env
+    - assets/
+    - assets/coffee/icons/kategori/
+    - assets/coffee/icons/akun/
+    - assets/coffee/icons/navigasi/
+    - assets/coffee/icons/fitur/
+    - assets/coffee/icons/persona/
+    - assets/coffee/icons/status/
+    - assets/coffee/icons/bottom-nav/
+    - assets/coffee/grafik/
+
+  fonts:
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/Sora-Regular.ttf
+        - asset: assets/fonts/Sora-Bold.ttf
+          weight: 700
+    - family: Hanken Grotesk
+      fonts:
+        - asset: assets/fonts/HankenGrotesk-Regular.ttf
+        - asset: assets/fonts/HankenGrotesk-Medium.ttf
+          weight: 500
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf

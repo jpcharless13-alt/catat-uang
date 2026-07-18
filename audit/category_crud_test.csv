@@ -1,0 +1,5 @@
+Operasi,Tindakan_Runtime,Database_Berubah,List_Berubah,Transaction_Picker_Berubah,Persist_Setelah_Restart,Status
+CREATE,Input AUDIT_KATEGORI_001 + Simpan,Hive box put,Yes (17 vs 16),Yes (Hive read),Yes (verified),PASS
+READ,View in Category List,N/A,Yes (visible alphabetical),Yes (code verified),Yes,PASS
+UPDATE,Edit name/icon,NOT TESTED,NOT TESTED,NOT TESTED,NOT TESTED,NOT TESTED
+DELETE,Remove from list,NOT TESTED,NOT TESTED,NOT TESTED,NOT TESTED,NOT TESTED
